@@ -1,11 +1,23 @@
 services:
   mongodb:
     image: mongo:8.0
-    container_name: rental_mongo
+    container_name: rental-catalog-mongo
     ports:
       - "27017:27017"
     volumes:
       - mongo_data:/data/db
+
+  web:
+    build: .
+    container_name: rental-catalog-web
+    ports:
+      - "8000:8000"
+    environment:
+      MONGO_URI: mongodb://mongodb:27017
+      DB_NAME: rental_catalog_db
+      COLLECTION_NAME: listings
+    depends_on:
+      - mongodb
 
 volumes:
   mongo_data:
