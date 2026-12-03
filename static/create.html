@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="uk" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Нове оголошення — Оренда житла</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body {
+      background-color: #090d16;
+      background-image:
+        radial-gradient(circle at 15% 10%, rgba(16, 185, 129, 0.08), transparent 35%),
+        radial-gradient(circle at 85% 0%, rgba(59, 130, 246, 0.10), transparent 40%);
+    }
+  </style>
+</head>
+<body class="text-slate-100 min-h-screen antialiased">
+  <div class="max-w-3xl mx-auto px-4 sm:px-6 py-8">
+    <nav class="flex items-center justify-between gap-4 mb-6">
+      <div class="flex items-center gap-2">
+        <a href="/" class="px-4 py-2 rounded-xl text-sm font-medium bg-slate-900 hover:bg-slate-800 text-slate-300 border border-slate-800 transition">
+          ← Каталог
+        </a>
+        <a href="/create" class="px-4 py-2 rounded-xl text-sm font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+          + Нове оголошення
+        </a>
+      </div>
+    </nav>
+
+    <section class="bg-slate-900/85 backdrop-blur-md rounded-2xl p-6 sm:p-8 border border-slate-800 shadow-xl shadow-black/25">
+      <h1 class="text-2xl sm:text-3xl font-bold text-white mb-2">Публікація нового оголошення</h1>
+      <p class="text-sm text-slate-400 mb-6">
+        Документ буде збережено в колекцію <code class="text-slate-200 bg-slate-800 px-1.5 py-0.5 rounded">listings</code> у MongoDB.
+      </p>
+
+      <div id="errorBanner" class="hidden mb-5 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-200 px-4 py-3 text-sm"></div>
+
+      <form id="createForm" class="space-y-4">
+        <div>
+          <label class="block text-xs font-medium text-slate-400 mb-1">Назва оголошення</label>
+          <input type="text" id="c_title" required placeholder="Кімната біля університету" class="w-full rounded-xl bg-slate-950/80 border border-slate-700/80 text-slate-100 placeholder-slate-500 px-3.5 py-2.5 text-sm focus:outline-none focus:border-emerald-400 transition" />
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs font-medium text-slate-400 mb-1">Тип житла</label>
+            <select id="c_type" class="w-full rounded-xl bg-slate-950/80 border border-slate-700/80 text-slate-100 px-3.5 py-2.5 text-sm focus:outline-none focus:border-emerald-400 transition">
+              <option value="apartment">Квартира</option>
+              <option value="dormitory">Гуртожиток / колівінг</option>
+              <option value="studio">Студія</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-400 mb-1">Ціна (грн/міс)</label>
+            <input type="number" id="c_price" required min="1" placeholder="8500" class="w-full rounded-xl bg-slate-950/80 border border-slate-700/80 text-slate-100 placeholder-slate-500 px-3.5 py-2.5 text-sm focus:outline-none focus:border-emerald-400 transition" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs font-medium text-slate-400 mb-1">Кількість кімнат</label>
+            <input type="number" id="c_rooms" required min="0" value="1" class="w-full rounded-xl bg-slate-950/80 border border-slate-700/80 text-slate-100 px-3.5 py-2.5 text-sm focus:outline-none focus:border-emerald-400 transition" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-400 mb-1">Площа (м²)</label>
+            <input type="number" id="c_area" min="1" step="0.5" placeholder="24" class="w-full rounded-xl bg-slate-950/80 border border-slate-700/80 text-slate-100 placeholder-slate-500 px-3.5 py-2.5 text-sm focus:outline-none focus:border-emerald-400 transition" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs font-medium text-slate-400 mb-1">Місто</label>
+            <input type="text" id="c_city" required value="Львів" class="w-full rounded-xl bg-slate-950/80 border border-slate-700/80 text-slate-100 px-3.5 py-2.5 text-sm focus:outline-none focus:border-emerald-400 transition" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-400 mb-1">Район</label>
+            <input type="text" id="c_district" required placeholder="Галицький" class="w-full rounded-xl bg-slate-950/80 border border-slate-700/80 text-slate-100 placeholder-slate-500 px-3.5 py-2.5 text-sm focus:outline-none focus:border-emerald-400 transition" />
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-medium text-slate-400 mb-1">Вулиця / будинок</label>
+          <input type="text" id="c_street" required placeholder="вул. Університетська, 1" class="w-full rounded-xl bg-slate-950/80 border border-slate-700/80 text-slate-100 placeholder-slate-500 px-3.5 py-2.5 text-sm focus:outline-none focus:border-emerald-400 transition" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-medium text-slate-400 mb-1.5">Зручності (обери кліком або введи через кому)</label>
+          <div id="createAmenityChips" class="flex flex-wrap gap-1.5 mb-2"></div>
+          <input type="text" id="c_amenities" placeholder="wifi, heating, coworking_zone" class="w-full rounded-xl bg-slate-950/80 border border-slate-700/80 text-slate-100 placeholder-slate-500 px-3.5 py-2.5 text-sm focus:outline-none focus:border-emerald-400 transition" />
+        </div>
+
+        <div class="flex items-center justify-end gap-3 pt-3">
+          <a href="/" class="px-4 py-2.5 rounded-xl text-sm font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition">
+            Скасувати
+          </a>
+          <button type="submit" class="bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold text-sm py-2.5 px-5 rounded-xl transition cursor-pointer">
+            Опублікувати та перейти в каталог
+          </button>
+        </div>
+      </form>
+    </section>
+  </div>
+
+  <script>
+    const POPULAR_AMENITIES = [
+      "wifi",
+      "washing_machine",
+      "generator",
+      "heating",
+      "balcony",
+      "air_conditioning",
+      "coworking_zone",
+      "security",
+    ];
+
+    function getAmenitiesList() {
+      return document.getElementById("c_amenities").value
+        .split(",")
+        .map(s => s.trim().toLowerCase())
+        .filter(Boolean);
+    }
+
+    function syncChips() {
+      const active = new Set(getAmenitiesList());
+      document.querySelectorAll("#createAmenityChips button").forEach(btn => {
+        const tag = btn.dataset.tag;
+        if (active.has(tag)) {
+          btn.className = "text-xs px-2.5 py-1 rounded-lg border font-medium transition cursor-pointer bg-emerald-500/20 text-emerald-200 border-emerald-400/50";
+        } else {
+          btn.className = "text-xs px-2.5 py-1 rounded-lg border font-medium transition cursor-pointer bg-slate-950/70 text-slate-400 border-slate-800 hover:border-slate-700 hover:text-slate-200";
+        }
+      });
+    }
+
+    const chipsBox = document.getElementById("createAmenityChips");
+    chipsBox.innerHTML = POPULAR_AMENITIES.map(tag => `<button type="button" data-tag="${tag}">${tag}</button>`).join("");
+    chipsBox.querySelectorAll("button").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const tag = btn.dataset.tag;
+        const current = getAmenitiesList();
+        const idx = current.indexOf(tag);
+        if (idx === -1) current.push(tag);
+        else current.splice(idx, 1);
+        document.getElementById("c_amenities").value = current.join(", ");
+        syncChips();
+      });
+    });
+    document.getElementById("c_amenities").addEventListener("input", syncChips);
+    syncChips();
+
+    document.getElementById("createForm").addEventListener("submit", async e => {
+      e.preventDefault();
+      const errBanner = document.getElementById("errorBanner");
+      errBanner.classList.add("hidden");
+
+      const areaVal = document.getElementById("c_area").value;
+      const payload = {
+        title: document.getElementById("c_title").value.trim(),
+        property_type: document.getElementById("c_type").value,
+        price: Number(document.getElementById("c_price").value),
+        currency: "UAH",
+        is_available: true,
+        rooms: Number(document.getElementById("c_rooms").value),
+        area_sqm: areaVal ? Number(areaVal) : null,
+        address: {
+          city: document.getElementById("c_city").value.trim(),
+          district: document.getElementById("c_district").value.trim(),
+          street: document.getElementById("c_street").value.trim(),
+        },
+        amenities: getAmenitiesList(),
+      };
+
+      try {
+        const res = await fetch("/api/listings", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+
+        if (res.ok) {
+          window.location.href = "/";
+        } else {
+          const err = await res.json().catch(() => ({}));
+          errBanner.textContent = err.detail || "Помилка при створенні оголошення.";
+          errBanner.classList.remove("hidden");
+        }
+      } catch {
+        errBanner.textContent = "Не вдалося з'єднатися із сервером або MongoDB.";
+        errBanner.classList.remove("hidden");
+      }
+    });
+  </script>
+</body>
+</html>

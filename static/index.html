@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="uk" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Каталог — Оренда житла та гуртожитків</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body {
+      background-color: #090d16;
+      background-image:
+        radial-gradient(circle at 15% 10%, rgba(16, 185, 129, 0.08), transparent 35%),
+        radial-gradient(circle at 85% 0%, rgba(59, 130, 246, 0.10), transparent 40%);
+    }
+  </style>
+</head>
+<body class="text-slate-100 min-h-screen antialiased selection:bg-emerald-500/30 selection:text-emerald-200">
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 py-8">
+    <!-- Навігація та шапка -->
+    <header class="mb-8 border-b border-slate-800/90 pb-6">
+      <nav class="flex flex-wrap items-center justify-between gap-4 mb-5">
+        <div class="flex items-center gap-2">
+          <a href="/" class="px-4 py-2 rounded-xl text-sm font-semibold bg-sky-500/15 text-sky-300 border border-sky-500/30">
+            Каталог
+          </a>
+          <a href="/create" class="px-4 py-2 rounded-xl text-sm font-medium bg-slate-900 hover:bg-slate-800 text-slate-300 border border-slate-800 transition">
+            + Нове оголошення
+          </a>
+        </div>
+        
+      </nav>
+
+      <div class="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
+        <div>
+          <h1 class="text-3xl sm:text-4xl font-bold tracking-tight text-white">
+            Каталог оренди житла та гуртожитків
+          </h1>
+          
+        </div>
+        <div id="statusMessage" class="text-sm font-medium min-h-[24px]"></div>
+      </div>
+    </header>
+
+    <!-- Банер помилки -->
+    <div id="errorBanner" class="hidden mb-6 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-200 px-4 py-3 text-sm flex items-center justify-between gap-3">
+      <span id="errorText"></span>
+      <button type="button" onclick="hideError()" class="text-rose-300 hover:text-white text-xs font-semibold cursor-pointer">✕</button>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+      <!-- Фільтри -->
+      <aside class="lg:col-span-4 bg-slate-900/85 backdrop-blur-md rounded-2xl p-5 border border-slate-800 shadow-xl shadow-black/25">
+        <div class="flex items-center justify-between mb-4">
+          <h2 class="text-lg font-semibold text-white flex items-center gap-2">
+            <span class="w-2 h-5 rounded-full bg-sky-400"></span>
+            Фільтрація
+          </h2>
+          <span class="text-[11px] uppercase tracking-wider text-slate-400 bg-slate-800/90 px-2 py-0.5 rounded border border-slate-700/70">
+            $gte · $lte · $all
+          </span>
+        </div>
+
+        <form id="filterForm" class="space-y-3.5">
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-medium text-slate-400 mb-1">Місто</label>
+              <input type="text" id="f_city" placeholder="Львів" class="w-full rounded-xl bg-slate-950/80 border border-slate-700/80 text-slate-100 placeholder-slate-500 px-3 py-2 text-sm focus:outline-none focus:border-sky-400 transition" />
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-slate-400 mb-1">Район</label>
+              <input type="text" id="f_district" placeholder="Франківський" class="w-full rounded-xl bg-slate-950/80 border border-slate-700/80 text-slate-100 placeholder-slate-500 px-3 py-2 text-sm focus:outline-none focus:border-sky-400 transition" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-medium text-slate-400 mb-1">Ціна від (грн)</label>
+              <input type="number" id="f_min_price" min="0" placeholder="3000" class="w-full rounded-xl bg-slate-950/80 border border-slate-700/80 text-slate-100 placeholder-slate-500 px-3 py-2 text-sm focus:outline-none focus:border-sky-400 transition" />
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-slate-400 mb-1">Ціна до (грн)</label>
+              <input type="number" id="f_max_price" min="0" placeholder="20000" class="w-full rounded-xl bg-slate-950/80 border border-slate-700/80 text-slate-100 placeholder-slate-500 px-3 py-2 text-sm focus:outline-none focus:border-sky-400 transition" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-medium text-slate-400 mb-1">Кімнат</label>
+              <input type="number" id="f_rooms" min="0" placeholder="Будь-яка" class="w-full rounded-xl bg-slate-950/80 border border-slate-700/80 text-slate-100 placeholder-slate-500 px-3 py-2 text-sm focus:outline-none focus:border-sky-400 transition" />
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-slate-400 mb-1">Доступність</label>
+              <select id="f_available" class="w-full rounded-xl bg-slate-950/80 border border-slate-700/80 text-slate-100 px-3 py-2 text-sm focus:outline-none focus:border-sky-400 transition">
+                <option value="">Усі</option>
+                <option value="true">Вільні</option>
+                <option value="false">Зайняті</option>
+              </select>
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-medium text-slate-400 mb-1.5">Швидкий вибір зручностей ($all)</label>
+            <div id="amenityChips" class="flex flex-wrap gap-1.5 mb-2"></div>
+            <input type="text" id="f_amenities" placeholder="wifi, washing_machine" class="w-full rounded-xl bg-slate-950/80 border border-slate-700/80 text-slate-100 placeholder-slate-500 px-3 py-2 text-sm focus:outline-none focus:border-sky-400 transition" />
+          </div>
+
+          <div class="flex gap-2.5 pt-2">
+            <button type="submit" class="flex-1 bg-sky-500 hover:bg-sky-400 text-slate-950 font-semibold text-sm py-2.5 px-4 rounded-xl transition cursor-pointer">
+              Застосувати
+            </button>
+            <button type="button" id="resetFiltersBtn" class="bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 font-medium text-sm py-2.5 px-3.5 rounded-xl transition cursor-pointer">
+              Скинути
+            </button>
+          </div>
+        </form>
+      </aside>
+
+      <!-- Картки -->
+      <main class="lg:col-span-8">
+        <div class="flex items-center justify-between mb-4 bg-slate-900/60 border border-slate-800/80 rounded-xl px-4 py-3">
+          <h2 class="text-base sm:text-lg font-semibold text-white">
+            Знайдені пропозиції: <span id="resultsCount" class="text-emerald-400 font-bold">0</span>
+          </h2>
+          <a href="/create" class="text-xs font-semibold text-emerald-400 hover:text-emerald-300 transition">
+            + Додати оголошення →
+          </a>
+        </div>
+
+        <div id="listingsGrid" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+      </main>
+    </div>
+  </div>
+
+  <script>
+    const API_URL = "/api/listings";
+    const POPULAR_AMENITIES = [
+      "wifi",
+      "washing_machine",
+      "generator",
+      "heating",
+      "balcony",
+      "air_conditioning",
+      "coworking_zone",
+      "security",
+    ];
+    const TYPE_LABELS = {
+      apartment: "Квартира",
+      dormitory: "Гуртожиток",
+      studio: "Студія",
+    };
+
+    function showStatus(msg) {
+      const el = document.getElementById("statusMessage");
+      el.className = "text-sm font-medium text-emerald-300 min-h-[24px]";
+      el.textContent = `✓ ${msg}`;
+      setTimeout(() => {
+        if (el.textContent === `✓ ${msg}`) el.textContent = "";
+      }, 3000);
+    }
+
+    function showError(msg) {
+      const banner = document.getElementById("errorBanner");
+      document.getElementById("errorText").textContent = msg;
+      banner.classList.remove("hidden");
+    }
+
+    function hideError() {
+      document.getElementById("errorBanner").classList.add("hidden");
+    }
+
+    function getAmenitiesListFromInput() {
+      return document.getElementById("f_amenities").value
+        .split(",")
+        .map(s => s.trim().toLowerCase())
+        .filter(Boolean);
+    }
+
+    function syncChipsWithInput() {
+      const active = new Set(getAmenitiesListFromInput());
+      document.querySelectorAll("#amenityChips button").forEach(btn => {
+        const tag = btn.dataset.tag;
+        if (active.has(tag)) {
+          btn.className = "text-xs px-2.5 py-1 rounded-lg border font-medium transition cursor-pointer bg-sky-500/20 text-sky-200 border-sky-400/50";
+        } else {
+          btn.className = "text-xs px-2.5 py-1 rounded-lg border font-medium transition cursor-pointer bg-slate-950/70 text-slate-400 border-slate-800 hover:border-slate-700 hover:text-slate-200";
+        }
+      });
+    }
+
+    function renderAmenityChips() {
+      const box = document.getElementById("amenityChips");
+      box.innerHTML = POPULAR_AMENITIES.map(tag => `
+        <button type="button" data-tag="${tag}">${tag}</button>
+      `).join("");
+
+      box.querySelectorAll("button").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const tag = btn.dataset.tag;
+          const current = getAmenitiesListFromInput();
+          const idx = current.indexOf(tag);
+          if (idx === -1) {
+            current.push(tag);
+          } else {
+            current.splice(idx, 1);
+          }
+          document.getElementById("f_amenities").value = current.join(", ");
+          syncChipsWithInput();
+        });
+      });
+
+      document.getElementById("f_amenities").addEventListener("input", syncChipsWithInput);
+      syncChipsWithInput();
+    }
+
+    function buildQueryString() {
+      const params = new URLSearchParams();
+      const city = document.getElementById("f_city").value.trim();
+      const district = document.getElementById("f_district").value.trim();
+      const minPrice = document.getElementById("f_min_price").value;
+      const maxPrice = document.getElementById("f_max_price").value;
+      const rooms = document.getElementById("f_rooms").value;
+      const available = document.getElementById("f_available").value;
+      const amenities = getAmenitiesListFromInput();
+
+      if (city) params.append("city", city);
+      if (district) params.append("district", district);
+      if (minPrice !== "") params.append("min_price", minPrice);
+      if (maxPrice !== "") params.append("max_price", maxPrice);
+      if (rooms !== "") params.append("rooms", rooms);
+      if (available !== "") params.append("is_available", available);
+      amenities.forEach(a => params.append("amenities", a));
+
+      const qs = params.toString();
+      return qs ? `?${qs}` : "";
+    }
+
+    async function loadListings() {
+      hideError();
+      const minVal = document.getElementById("f_min_price").value;
+      const maxVal = document.getElementById("f_max_price").value;
+      if (minVal !== "" && maxVal !== "" && Number(minVal) > Number(maxVal)) {
+        showError("Мінімальна ціна не може бути більшою за максимальну.");
+        return;
+      }
+
+      try {
+        const res = await fetch(`${API_URL}${buildQueryString()}`);
+        if (!res.ok) {
+          const err = await res.json().catch(() => ({}));
+          throw new Error(err.detail || "Не вдалося завантажити оголошення");
+        }
+        const data = await res.json();
+        renderListings(data);
+      } catch (e) {
+        showError(e.message || "Помилка з'єднання із сервером або MongoDB.");
+      }
+    }
+
+    function renderListings(items) {
+      const grid = document.getElementById("listingsGrid");
+      document.getElementById("resultsCount").textContent = items.length;
+
+      if (!items.length) {
+        grid.innerHTML = `
+          <div class="col-span-full bg-slate-900/75 rounded-2xl p-10 text-center text-slate-400 border border-slate-800">
+            За заданими фільтрами нічого не знайдено.
+          </div>
+        `;
+        return;
+      }
+
+      grid.innerHTML = items.map(item => {
+        const badgeClass = item.is_available
+          ? "bg-emerald-500/15 text-emerald-300 border border-emerald-500/30"
+          : "bg-rose-500/15 text-rose-300 border border-rose-500/30";
+        const badgeText = item.is_available ? "Вільно" : "Зайнято";
+        const typeLabel = TYPE_LABELS[item.property_type] || item.property_type || "Житло";
+        const tagsHtml = (item.amenities || [])
+          .map(tag => `<span class="bg-slate-800/90 text-slate-300 text-xs px-2.5 py-1 rounded-lg border border-slate-700/80">${tag}</span>`)
+          .join("");
+
+        return `
+          <article class="bg-slate-900/85 hover:bg-slate-900 rounded-2xl p-5 border border-slate-800 hover:border-slate-700 shadow-lg shadow-black/20 flex flex-col justify-between transition">
+            <div>
+              <div class="flex items-start justify-between gap-2.5 mb-2">
+                <a href="/listing?id=${item.id}" class="font-semibold text-base text-white hover:text-sky-300 leading-snug transition">
+                  ${item.title}
+                </a>
+                <span class="text-xs font-medium px-2.5 py-1 rounded-full shrink-0 ${badgeClass}">${badgeText}</span>
+              </div>
+
+              <div class="flex flex-wrap items-center gap-2 text-xs text-slate-400 mb-3.5">
+                <span class="bg-sky-500/10 text-sky-300 border border-sky-500/20 px-2 py-0.5 rounded-md font-medium">${typeLabel}</span>
+                <span>${item.address?.city || ""}, ${item.address?.district || ""} р-н · ${item.address?.street || ""}</span>
+              </div>
+
+              <div class="flex items-baseline gap-2 mb-4">
+                <span class="text-2xl font-bold text-emerald-400">${item.price} ${item.currency || "UAH"}</span>
+                <span class="text-xs text-slate-400">/ міс · ${item.rooms} кімн.${item.area_sqm ? ` · ${item.area_sqm} м²` : ""}</span>
+              </div>
+
+              <div class="flex flex-wrap gap-1.5 mb-5">${tagsHtml}</div>
+            </div>
+
+            <div class="space-y-2.5 pt-3.5 border-t border-slate-800 text-xs">
+              <div class="flex flex-wrap items-center gap-2">
+                <button onclick="changePrice('${item.id}', ${item.price})" class="bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/30 font-medium px-3 py-1.5 rounded-lg transition cursor-pointer">
+                  Змінити ціну
+                </button>
+                <button onclick="toggleAvailability('${item.id}', ${!item.is_available})" class="bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 font-medium px-3 py-1.5 rounded-lg transition cursor-pointer">
+                  ${item.is_available ? "Зробити зайнятим" : "Зробити вільним"}
+                </button>
+                <button onclick="deleteListing('${item.id}')" class="ml-auto bg-rose-500/10 hover:bg-rose-500/20 text-rose-300 border border-rose-500/25 font-medium px-3 py-1.5 rounded-lg transition cursor-pointer">
+                  Видалити
+                </button>
+              </div>
+              <a href="/listing?id=${item.id}" class="block text-center w-full py-1.5 rounded-lg bg-slate-950/70 hover:bg-slate-800 text-sky-300 border border-slate-800 font-medium transition">
+                Деталі та відгуки (${(item.reviews || []).length})
+              </a>
+            </div>
+          </article>
+        `;
+      }).join("");
+    }
+
+    document.getElementById("filterForm").addEventListener("submit", e => {
+      e.preventDefault();
+      loadListings();
+    });
+
+    document.getElementById("resetFiltersBtn").addEventListener("click", () => {
+      document.getElementById("filterForm").reset();
+      syncChipsWithInput();
+      loadListings();
+    });
+
+    async function changePrice(id, currentPrice) {
+      const next = prompt("Введіть нову ціну (грн):", currentPrice);
+      if (next === null) return;
+      const num = Number(next);
+      if (Number.isNaN(num) || num <= 0) {
+        showError("Ціна має бути додатним числом.");
+        return;
+      }
+
+      try {
+        const res = await fetch(`${API_URL}/${id}`, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ price: num }),
+        });
+        if (!res.ok) throw new Error("Не вдалося оновити ціну");
+        showStatus("Ціну оновлено");
+        loadListings();
+      } catch (e) {
+        showError(e.message);
+      }
+    }
+
+    async function toggleAvailability(id, nextAvailable) {
+      try {
+        const res = await fetch(`${API_URL}/${id}`, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ is_available: nextAvailable }),
+        });
+        if (!res.ok) throw new Error("Не вдалося змінити статус доступності");
+        showStatus("Статус оновлено");
+        loadListings();
+      } catch (e) {
+        showError(e.message);
+      }
+    }
+
+    async function deleteListing(id) {
+      if (!confirm("Видалити це оголошення з бази даних?")) return;
+      try {
+        const res = await fetch(`${API_URL}/${id}`, { method: "DELETE" });
+        if (!res.ok) throw new Error("Не вдалося видалити оголошення");
+        showStatus("Оголошення видалено");
+        loadListings();
+      } catch (e) {
+        showError(e.message);
+      }
+    }
+
+    renderAmenityChips();
+    loadListings();
+  </script>
+</body>
+</html>
